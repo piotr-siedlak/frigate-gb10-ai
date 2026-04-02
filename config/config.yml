@@ -1,0 +1,488 @@
+mqtt:
+  enabled: true
+  host: mqtt
+  port: 1883
+  topic_prefix: frigate
+  client_id: frigate
+
+database:
+  path: /config/frigate.db
+
+semantic_search:
+  enabled: true
+  reindex: false
+  model_size: small
+
+lpr:
+  enabled: true
+  detection_threshold: 0.8
+  recognition_threshold: 0.8
+  min_area: 1000
+
+genai:
+  provider: ollama
+  base_url: http://host.docker.internal:11434
+  model: qwen2.5vl:7b
+
+# ONNX detector — GPU-accelerated via CUDAExecutionProvider (onnxruntime-gpu 1.24.4 CUDA 13.0)
+detectors:
+  onnx0:
+    type: onnx
+  onnx1:
+    type: onnx
+  onnx2:
+    type: onnx
+  onnx3:
+    type: onnx
+
+model:
+  model_type: yolo-generic
+  path: /config/model_cache/yolov9-c-640.onnx
+  input_tensor: nchw
+  input_pixel_format: rgb
+  input_dtype: float
+  width: 640
+  height: 640
+  labelmap_path: /labelmap/coco-80.txt
+
+# GB10: use -hwaccel cuda -threads 1
+# NOTE: preset-nvidia causes pthread assertion failure (CVE-2022-48434) on GB10
+ffmpeg:
+  hwaccel_args:
+    - -hwaccel
+    - cuda
+    - -threads
+    - '1'
+
+birdseye:
+  enabled: true
+  mode: continuous
+
+detect:
+  enabled: true
+
+objects:
+  track:
+    - person
+    - car
+    - bicycle
+    - motorcycle
+    - dog
+    - cat
+  genai:
+    enabled: true
+    use_snapshot: true
+    send_triggers:
+      tracked_object_end: true
+  filters:
+    person:
+      min_area: 3000
+      min_score: 0.5
+      threshold: 0.6
+    car:
+      min_area: 5000
+      min_score: 0.5
+      threshold: 0.6
+    bicycle:
+      min_area: 2000
+      min_score: 0.5
+      threshold: 0.6
+    motorcycle:
+      min_area: 2000
+      min_score: 0.5
+      threshold: 0.6
+    dog:
+      min_area: 1000
+      min_score: 0.5
+      threshold: 0.6
+    cat:
+      min_area: 1000
+      min_score: 0.5
+      threshold: 0.6
+
+record:
+  enabled: true
+  alerts:
+    retain:
+      days: 30
+  detections:
+    retain:
+      days: 30
+  continuous:
+    days: 0
+  motion:
+    days: 7
+
+snapshots:
+  enabled: true
+  clean_copy: true
+  timestamp: true
+  bounding_box: true
+  retain:
+    default: 14
+
+go2rtc:
+  streams:
+    back_01_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    back_01_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    back_02_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    back_02_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    brama_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    brama_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    front_01_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    front_01_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    front_03_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    front_03_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    kotlownia_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    kotlownia_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    left_01_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    left_01_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    piwnica_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    piwnica_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    rozdzielnica_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    rozdzielnica_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+    wejscie_main:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/101
+    wejscie_sub:
+      - rtsp://admin:YOUR_PASSWORD@YOUR_CAMERA_IP:554/Streaming/channels/102
+
+cameras:
+  back_01:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/back_01_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/back_01_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  back_02:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/back_02_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/back_02_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  brama:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/brama_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/brama_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  front_01:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/front_01_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/front_01_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  front_03:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/front_03_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/front_03_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  kotlownia:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/kotlownia_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/kotlownia_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  left_01:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/left_01_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/left_01_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  piwnica:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/piwnica_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/piwnica_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  rozdzielnica:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/rozdzielnica_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/rozdzielnica_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+  wejscie:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/wejscie_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/wejscie_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 10
+    record:
+      enabled: true
+      continuous:
+        days: 7
+      motion:
+        days: 0
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+    motion:
+      threshold: 20
+      contour_area: 30
+      improve_contrast: true
+
+version: 0.17-0

@@ -1,0 +1,2 @@
+# Copy cuDNN .so files from host here before running docker compose build.
+# cp /usr/lib/aarch64-linux-gnu/libcudnn*.so* cuda-libs/cudnn/
